@@ -16,19 +16,16 @@ commit that completes it.
 The `jscad-work` subcommands, in leverage order.
 
 - Render anchored models in the viewer. The code is done on each repo's
-  `local-packages` branch (jscad-anchors `5bc6ea7`, jscad-fluent `273579c`,
-  jscadui `f631886`, jscad-ai-studio `d289971`); none of it is
-  published or deployed yet. Remaining, in order:
-  1. Publish `@jbroll/jscad-anchors` 0.1.0.
-  2. Run the simple-ci `jscadui/render` regression check on jscadui `main`
-     and on `local-packages`.
-  3. Deploy the jscadui viewer to jscad.rkroll.com (`node build.js`, then
-     `deploy.sh update`), before step 4 — otherwise the live viewer loads
-     fluent 0.7.0 and fails on `@jscad/modeling-for-anchors`.
-  4. Publish jscad-fluent 0.7.0 from `local-packages`.
-  5. Rerun the checks with neither `JSCAD_VIEWER_ROOT` nor
+  `local-packages` branch here. `@jbroll/jscad-anchors` 0.2.1 and
+  `@jbroll/jscad-fluent` 0.7.1 are published, and the jscadui change
+  (`f631886`) is on jscadui `main`. jscad-anchors `main` still lacks the
+  commits 0.2.1 was released from; they sit on its `local-packages`.
+  Remaining, in order:
+  1. Confirm the viewer deployed at jscad.rkroll.com loads the published
+     fluent and anchors.
+  2. Rerun the checks with neither `JSCAD_VIEWER_ROOT` nor
      `JSCAD_LOCAL_PACKAGES` set.
-  6. Clean up: decide whether the sibling-build defaults for
+  3. Clean up: decide whether the sibling-build defaults for
      `JSCAD_VIEWER_ROOT`/`JSCAD_LOCAL_PACKAGES` in `lib/viewer-server.js`
      should stay after publish and deploy. They keep overriding jsdelivr
      and the deployed viewer for anyone with the sibling repos checked out.
@@ -40,10 +37,10 @@ The `jscad-work` subcommands, in leverage order.
 
 ## 3. Hosted studio
 
-- `jscad-studio.rkroll.com`, an AI modeling app built on `apps/jscad-web`. Its
-  design lives in jscadui, `docs/design/jscad-studio.md` on branch `dev`, not
-  here. What this repo owes it is the model tools its agent loop calls, shared
-  as a package so the browser and the CLI report the same numbers.
+- jscadui folded the separate jscad-studio app into `apps/jscad-web`; its
+  design is in jscadui `apps/jscad-web/docs/architecture.md`. What this repo
+  owes it is the model tools its agent loop calls, shared as a package so the
+  browser and the CLI report the same numbers.
 
 ## 4. Feedback loop
 
