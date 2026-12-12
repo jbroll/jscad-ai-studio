@@ -34,7 +34,7 @@ npx playwright install chromium
 (cd ../jscadui/apps/jscad-web && node build.js --skipDocs)
 ```
 
-`npm install` also installs the Lefthook git hooks. If `npm ls @jscad/modeling` reports an `invalid` copy left from an older lockfile, delete `node_modules` and `package-lock.json` (it is not tracked) and install again.
+The git hooks use the global Lefthook (`npm install -g lefthook`); run `lefthook install` once per clone. If `npm ls @jscad/modeling` reports an `invalid` copy left from an older lockfile, delete `node_modules` and `package-lock.json` (it is not tracked) and install again.
 
 `npm run build:siblings` builds `../jscad-anchors`, `../jscad-fluent`, and the jscadui viewer, in that order, stopping at the first failure. Run it again after pulling those repos. The viewer server defaults `JSCAD_VIEWER_ROOT` and `JSCAD_LOCAL_PACKAGES` to these builds when they exist; see [Configuration](install.md#configuration).
 

@@ -29,9 +29,8 @@ const FRAME = {
 };
 
 /**
- * Calculate motor/capstan positions
- * @param {Object} opts - { platformHeight, shaftLength, stackHeight, capstanHeight, capstanRadius }
- * @returns {Object} - positions and dimensions for motor mounting
+ * Calculate motor/capstan positions from
+ * { platformHeight, shaftLength, stackHeight, capstanHeight, capstanRadius }.
  *
  * Flow: capstanRadius → shelfHeight → motorZ → frame dimensions
  */

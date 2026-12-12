@@ -4,7 +4,7 @@
 
 remotes:
   - git_url: /home/john/src/org-hooks
-    ref: v0.7.24
+    ref: main
     configs:
       - lefthook-common.yml   # secret scan, hygiene, linear-history guard
       - profiles/ts.yml        # Biome, type-check, knip, circular/dup/reexport, size-cap
