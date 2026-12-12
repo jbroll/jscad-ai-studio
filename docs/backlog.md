@@ -15,17 +15,24 @@ commit that completes it.
 
 The `jscad-work` subcommands, in leverage order.
 
-- Render anchored models in the viewer. The code is done on each repo's
-  `local-packages` branch here. `@jbroll/jscad-anchors` 0.2.1 and
-  `@jbroll/jscad-fluent` 0.7.1 are published, and the jscadui change
-  (`f631886`) is on jscadui `main`. jscad-anchors `main` still lacks the
-  commits 0.2.1 was released from; they sit on its `local-packages`.
-  Remaining, in order:
-  1. Confirm the viewer deployed at jscad.rkroll.com loads the published
-     fluent and anchors.
-  2. Rerun the checks with neither `JSCAD_VIEWER_ROOT` nor
+- `jscad-work render` and the browser tab time out on every model, measured
+  2026-12-12 with `test/fixtures/cube.js`, both with the sibling viewer build
+  and proxying jscad.rkroll.com. Since jscadui `f1c7cc3a` the viewer runs
+  models in a compute frame on `https://jscad-run.rkroll.com`, which sends
+  `Content-Security-Policy: frame-ancestors https://jscad.rkroll.com`, so a
+  page served from `127.0.0.1` cannot embed it. A sibling build made without
+  `FRAME_RUN_ORIGIN` points at that host too. The viewer server has to serve
+  a frame it is allowed to embed before anything below can be checked.
+- Render anchored models in the viewer. The code is on the `local-packages`
+  branch here. `@jbroll/jscad-anchors` 0.2.1 and `@jbroll/jscad-fluent` 0.7.1
+  are published. jscadui `f1c7cc3a` removed `window.jscadModuleOverrides`,
+  which `JSCAD_LOCAL_PACKAGES` depends on, so that half needs a new hook in
+  the frame or has to go. jscad-anchors `main` still lacks the commits 0.2.1
+  was released from; they sit on its `local-packages`.
+  Remaining, once render works again:
+  1. Rerun the checks with neither `JSCAD_VIEWER_ROOT` nor
      `JSCAD_LOCAL_PACKAGES` set.
-  3. Clean up: decide whether the sibling-build defaults for
+  2. Clean up: decide whether the sibling-build defaults for
      `JSCAD_VIEWER_ROOT`/`JSCAD_LOCAL_PACKAGES` in `lib/viewer-server.js`
      should stay after publish and deploy. They keep overriding jsdelivr
      and the deployed viewer for anyone with the sibling repos checked out.
