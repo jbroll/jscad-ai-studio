@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { jf } from "../lib/jf.js";
 import { loadAndRun } from "../lib/model-loader.js";
-import { cutGeometry, sectionOutline, writeSectionWrapper } from "../lib/section.js";
+import { cutGeometry, sectionOutline, writeRenderWrapper } from "../lib/section.js";
 
 const tube = jf.cylinder({ outer: 10, inner: 5, height: 10, segments: 128 });
 
@@ -66,8 +66,11 @@ test("the section wrapper runs as a model beside the original", () => {
 module.exports = { main: (p) => { p.h = { type: "slider", default: 10, min: 1, max: 20 };
   return jf.cylinder({ outer: 10, inner: 5, height: p.h }); } };`,
   );
-  const wrapper = writeSectionWrapper(model, { axis: "z", offset: 1, keep: "-" });
-  expect(wrapper.startsWith(join(dir, "."))).toBe(true);
+  const wrapper = writeRenderWrapper(model, {
+    section: { axis: "z", offset: 1, keep: "-" },
+    params: {},
+  });
+  expect(wrapper.startsWith(join(dir, "jscad-render-"))).toBe(true);
   const run = loadAndRun(wrapper, { h: 20 });
   expect(run.ok).toBe(true);
   const [[, , zlo], [, , zhi]] = run.geom[0].measureBoundingBox();
