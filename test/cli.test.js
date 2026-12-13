@@ -471,3 +471,13 @@ test("the jscad-work binary dispatches subcommands with exit codes", async () =>
   ]).catch((e) => e);
   expect(usage.code).toBe(2);
 });
+
+test("the removed live-params command exits 1 without creating a model", async () => {
+  const dir = tmp();
+  const r = await execBin(process.execPath, [BIN, "live-params", '{"size":4}'], { cwd: dir }).catch(
+    (e) => e,
+  );
+  expect(r.code).toBe(1);
+  expect(r.stderr).toMatch(/live-params was removed: render with `jscad-work render -p JSON`/);
+  expect(existsSync(join(dir, "live-params.js"))).toBe(false);
+});

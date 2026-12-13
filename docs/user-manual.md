@@ -463,6 +463,8 @@ Prints the full catalog entry (dimensions, tags, techniques, `runs`, `polygonCou
 
 `require` that path from a model to reuse the part.
 
+The `live-params` command was removed. `jscad-work live-params ...` exits 1 and says so. Use `render -p JSON`, or change values in the tab's parameter panel.
+
 ## Model languages
 
 `.scad` files are transpiled and evaluated on the Manifold backend and converted to a jscad-fluent geom3, so every tool works on them. Any model can `require('./part.scad')` and combine the result with jscad-fluent geometry. About 90% of the OpenSCAD corpus transpiles.

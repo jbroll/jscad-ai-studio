@@ -90,6 +90,13 @@ const createConfig = (modelName, serverPort) => {
     process.exit(0);
   }
 
+  if (command === "live-params") {
+    console.error(
+      "live-params was removed: render with `jscad-work render -p JSON`, or change values in the tab's parameter panel",
+    );
+    process.exit(1);
+  }
+
   if (!command) {
     console.log("Usage:");
     console.log(
