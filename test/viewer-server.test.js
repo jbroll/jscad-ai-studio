@@ -1,7 +1,8 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { startViewerServer } from "../lib/viewer-server.js";
 
 const WORK_PORT = 7387;
@@ -51,6 +52,28 @@ test("rejects with EADDRINUSE when the port is taken", async () => {
   await expect(startViewerServer(modelDir(), { port: WORK_PORT })).rejects.toMatchObject({
     code: "EADDRINUSE",
   });
+});
+
+test("launcher output stays off stdout", async () => {
+  const write = vi.spyOn(process.stdout, "write");
+  try {
+    srv = await startViewerServer(modelDir(), { port: WORK_PORT });
+    expect(write.mock.calls.some(([text]) => String(text).includes("compute frame"))).toBe(false);
+  } finally {
+    write.mockRestore();
+  }
+});
+
+test("rejects with EADDRINUSE when only the frame port is taken", async () => {
+  const holder = createServer();
+  await new Promise((done) => holder.listen(WORK_PORT + 1, done));
+  try {
+    await expect(startViewerServer(modelDir(), { port: WORK_PORT })).rejects.toMatchObject({
+      code: "EADDRINUSE",
+    });
+  } finally {
+    await new Promise((done) => holder.close(done));
+  }
 });
 
 test("close frees both ports", async () => {
