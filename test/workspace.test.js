@@ -10,6 +10,7 @@ import {
   EXAMPLE_DIR,
   ensureAllowRule,
   ensureNotes,
+  firstModel,
   isServerRunning,
   jscadMd,
   LLM_TXT,
@@ -111,6 +112,13 @@ test("scaffoldWorkspace leaves a running server's JSCAD.md alone", () => {
   const res = scaffoldWorkspace(dir, "m.js");
   expect(res.created).not.toContain("JSCAD.md");
   expect(readFileSync(join(dir, "JSCAD.md"), "utf8")).toBe("LIVE");
+});
+
+test("firstModel skips dot files and leftover render wrappers", () => {
+  const dir = tmp();
+  for (const f of ["jscad-render-1-a.js", ".hidden.js", "widget.js"])
+    writeFileSync(join(dir, f), "");
+  expect(firstModel(dir)).toBe("widget.js");
 });
 
 test("ensureNotes creates NOTES.md only when absent", () => {

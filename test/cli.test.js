@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -480,4 +480,17 @@ test("the removed live-params command exits 1 without creating a model", async (
   expect(r.code).toBe(1);
   expect(r.stderr).toMatch(/live-params was removed: render with `jscad-work render -p JSON`/);
   expect(existsSync(join(dir, "live-params.js"))).toBe(false);
+});
+
+test("a non-.js model name is not given a .js copy, and a missing one is an error", async () => {
+  const dir = tmp();
+  writeFileSync(join(dir, "part.scad"), "cube(1);");
+  await execBin(process.execPath, [BIN, "part.scad"], {
+    cwd: dir,
+    env: { ...process.env, JSCAD_PORT: "7411" },
+  }).catch((e) => e);
+  expect(existsSync(join(dir, "part.scad.js"))).toBe(false);
+  const missing = await execBin(process.execPath, [BIN, "gone.scad"], { cwd: dir }).catch((e) => e);
+  expect(missing.code).toBe(1);
+  expect(missing.stderr).toMatch(/no such model: gone\.scad/);
 });

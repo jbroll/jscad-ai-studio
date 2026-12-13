@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { existsSync, readdirSync, writeFileSync } from "node:fs";
-import { basename, resolve as pathResolve } from "node:path";
+import { basename, extname, resolve as pathResolve } from "node:path";
 import { commandSummary, runCli, SUBCOMMANDS } from "../lib/cli.js";
 import {
   openBrowserWindow,
@@ -29,7 +29,7 @@ const command = args[0];
 const findModels = () => {
   if (!existsSync(cwd)) return [];
   return readdirSync(cwd)
-    .filter((f) => f.endsWith(".js") && !f.startsWith("."))
+    .filter((f) => f.endsWith(".js") && !f.startsWith(".") && !f.startsWith("jscad-render-"))
     .sort();
 };
 
@@ -132,12 +132,11 @@ const createConfig = (modelName, serverPort) => {
   console.log("");
 
   let modelName = command;
-  if (!modelName.endsWith(".js")) {
-    modelName = `${modelName}.js`;
-  }
+  if (!extname(modelName)) modelName = `${modelName}.js`;
 
   const modelPath = pathResolve(cwd, modelName);
   if (!existsSync(modelPath)) {
+    if (!modelName.endsWith(".js")) throw new Error(`no such model: ${modelName}`);
     console.log(`Creating new model: ${modelName}`);
     writeFileSync(modelPath, modelTemplate(modelName));
     console.log(`✓ Created ${modelName} from template`);
@@ -154,7 +153,9 @@ const createConfig = (modelName, serverPort) => {
   console.log("Starting HTTP server...");
   const { port, close } = await startViewerServer(cwd).catch((err) => {
     if (err.code !== "EADDRINUSE") throw err;
-    console.error(`port ${WORK_PORT} is in use: stop the other server or set JSCAD_PORT`);
+    console.error(
+      `port ${WORK_PORT} or ${WORK_PORT + 1} is in use: stop the other server or set JSCAD_PORT`,
+    );
     process.exit(1);
   });
   console.log(`✓ HTTP server running on port ${port}`);
