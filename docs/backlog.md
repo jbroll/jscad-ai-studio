@@ -23,6 +23,12 @@ The `jscad-work` subcommands, in leverage order.
   page served from `127.0.0.1` cannot embed it. A sibling build made without
   `FRAME_RUN_ORIGIN` points at that host too. The viewer server has to serve
   a frame it is allowed to embed before anything below can be checked.
+  jscadui no longer defines `window.jscadStudio` either, so `render -p` and
+  live parameters have no hook to call. jscadui now has its own local server
+  (`apps/jscad-web/scripts/local/`: app and frame on a port pair, a build per
+  origin, a `/models/` mount, `/api/fs`). Rebuilding `lib/viewer-server.js`
+  on that is the likely fix; `JSCAD_LOCAL_PACKAGES` then has no use, since
+  the frame ships its own fluent and anchors bundles.
 - Render anchored models in the viewer. The code is on the `local-packages`
   branch here. `@jbroll/jscad-anchors` 0.2.1 and `@jbroll/jscad-fluent` 0.7.1
   are published. jscadui `f1c7cc3a` removed `window.jscadModuleOverrides`,
