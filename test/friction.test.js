@@ -256,13 +256,13 @@ test("noVerify when a jscad-work session evaluates a model but never measures or
   expect(r.score).toBe(3);
 });
 
-test.each([
-  "jscad-work measure m.js",
-  "jscad-work check m.js --bed 220,220,250",
-])("no noVerify after %s", (command) => {
-  const r = analyzeFriction(session(bash("jscad-work eval m.js"), bash(command)));
-  expect(r.signals.noVerify).toBe(false);
-});
+test.each(["jscad-work measure m.js", "jscad-work check m.js --bed 220,220,250"])(
+  "no noVerify after %s",
+  (command) => {
+    const r = analyzeFriction(session(bash("jscad-work eval m.js"), bash(command)));
+    expect(r.signals.noVerify).toBe(false);
+  },
+);
 
 test("MCP measure counts as verification", () => {
   const r = analyzeFriction(

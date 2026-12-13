@@ -87,7 +87,7 @@ const fakeConfig = (workspace, port = 4321) => ({
   currentModel: "widget.js",
   serverPort: port,
   pid: process.pid,
-  viewerUrl: `http://127.0.0.1:${port}/#widget.js`,
+  viewerUrl: `http://localhost:${port}/#/models/widget.js`,
 });
 
 const writeConfig = (workspace, cfg) =>
@@ -121,7 +121,7 @@ test("runInit: starts the server, opens the browser, runs claude, then stops the
     "runAgent",
     "stop",
   ]);
-  expect(calls[2][1]).toBe("http://127.0.0.1:4321/#widget.js");
+  expect(calls[2][1]).toBe("http://localhost:4321/#/models/widget.js");
   expect(calls[3][1]).toBe(cwd);
   expect(calls[3][2]).toBe("widget.js");
   expect(calls[3][3]).toBe("claude");
@@ -211,7 +211,7 @@ test("runInit: reuses a running server and leaves it running", async () => {
   };
   await runInit(["widget.js"], deps);
   expect(calls.map((c) => c[0])).toEqual(["openBrowser", "runAgent"]);
-  expect(calls[0][1]).toBe("http://127.0.0.1:5555/#widget.js");
+  expect(calls[0][1]).toBe("http://localhost:5555/#/models/widget.js");
 });
 
 test("runInit: claude not found prints the URL, leaves the server running, and exits 0", async () => {
@@ -243,7 +243,7 @@ test("runInit: claude not found prints the URL, leaves the server running, and e
     "runAgent",
   ]);
   expect(logs.some((l) => l.includes("claude not found"))).toBe(true);
-  expect(logs.some((l) => l.includes("http://127.0.0.1"))).toBe(true);
+  expect(logs.some((l) => l.includes("http://localhost"))).toBe(true);
 });
 
 test("runInit: returns claude's exit status", async () => {

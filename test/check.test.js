@@ -50,12 +50,12 @@ test("a solid cube is watertight and manifold", () => {
   });
 });
 
-test.each([
-  "plate-hole.js",
-  "overlap-cubes.js",
-])("boolean result %s does not self-intersect", (name) => {
-  expect(checkFixture(name)).toMatchObject({ selfIntersecting: false, intersectingPairs: 0 });
-});
+test.each(["plate-hole.js", "overlap-cubes.js"])(
+  "boolean result %s does not self-intersect",
+  (name) => {
+    expect(checkFixture(name)).toMatchObject({ selfIntersecting: false, intersectingPairs: 0 });
+  },
+);
 
 test("two overlapping shells in one solid self-intersect, with sample points", () => {
   const c = checkGeom(twoCubes([0.5, 0.5, 0.5]), "geom3");
@@ -86,12 +86,12 @@ test("flags a model larger than the bed", () => {
   expect(checkGeom(geom, geomType, [10, 10, 10]).fitsBed).toBe(false);
 });
 
-test.each([
-  "plate-hole.js",
-  "overlap-cubes.js",
-])("boolean result %s has no open edges from T-junctions", (name) => {
-  expect(checkFixture(name)).toMatchObject({ watertight: true, manifold: true, openEdges: 0 });
-});
+test.each(["plate-hole.js", "overlap-cubes.js"])(
+  "boolean result %s has no open edges from T-junctions",
+  (name) => {
+    expect(checkFixture(name)).toMatchObject({ watertight: true, manifold: true, openEdges: 0 });
+  },
+);
 
 test("flags an open mesh", () => {
   expect(checkFixture("open.js")).toMatchObject({ watertight: false, openEdges: 3 });

@@ -11,13 +11,13 @@ await runInit([], {
   spawnServer: () => {
     writeFileSync(
       `${workspace}/.jscad-studio`,
-      JSON.stringify({ pid: process.pid, serverPort: 1, viewerUrl: "http://127.0.0.1:1/#m.js" }),
+      JSON.stringify({ pid: process.pid, serverPort: 1, viewerUrl: "http://localhost:1/#/models/m.js" }),
     );
     return { pid: process.pid };
   },
   waitForServer: async () => {},
   openBrowser: () => {},
-  runClaude: () => spawnSync(process.execPath, [childScript], { stdio: "inherit" }),
+  runAgent: () => spawnSync(process.execPath, [childScript], { stdio: "inherit" }),
   stop: () => writeFileSync(markerPath, String(Date.now())),
   log: () => {},
 });

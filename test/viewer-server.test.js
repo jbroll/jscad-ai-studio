@@ -55,12 +55,12 @@ test("rejects with EADDRINUSE when the port is taken", async () => {
 });
 
 test("launcher output stays off stdout", async () => {
-  const write = vi.spyOn(process.stdout, "write");
+  const log = vi.spyOn(console, "log");
   try {
     srv = await startViewerServer(modelDir(), { port: WORK_PORT });
-    expect(write.mock.calls.some(([text]) => String(text).includes("compute frame"))).toBe(false);
+    expect(log.mock.calls.some((args) => args.join(" ").includes("compute frame"))).toBe(false);
   } finally {
-    write.mockRestore();
+    log.mockRestore();
   }
 });
 

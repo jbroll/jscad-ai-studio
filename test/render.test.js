@@ -76,9 +76,9 @@ test("reports a section offset outside the model as a viewer error", async () =>
 }, 60000);
 
 test("reports a model that throws in the viewer instead of capturing an empty scene", async () => {
-  await expect(renderModel(fx("broken.js"), { size: [400, 300] })).rejects.toThrow(
-    /model error in viewer: .*nonExistentMethod/,
-  );
+  const err = await renderModel(fx("broken.js"), { size: [400, 300] }).catch((e) => e);
+  expect(err.message).toMatch(/model error in viewer: .*nonExistentMethod/);
+  expect(err.message).not.toContain(" at ");
 }, 60000);
 
 test("names the timeout when the viewer does not finish", async () => {
@@ -106,14 +106,32 @@ test("renders different pixels with injected params", async () => {
   expect(readFileSync(bigger.path).equals(readFileSync(plain.path))).toBe(false);
 }, 60000);
 
+test("applies dotted params to a nested parameter group", async () => {
+  const opts = { size: [400, 300], view: "front" };
+  const out = (name) => join(tmpdir(), `jscad-work-nested-${process.pid}-${name}.png`);
+  const plain = await renderModel(fx("nested.js"), { ...opts, outPath: out("plain") });
+  const wider = await renderModel(fx("nested.js"), {
+    ...opts,
+    outPath: out("wider"),
+    params: { "motor.width": 30 },
+  });
+  expect(readFileSync(wider.path).equals(readFileSync(plain.path))).toBe(false);
+}, 60000);
+
 test("combines params with a section", async () => {
-  const renders = await renderViews(fx("tube.js"), {
+  const opts = {
     size: [400, 300],
     views: ["front"],
     section: { axis: "y", offset: null, keep: "+" },
-    params: {},
+  };
+  const out = (name) => join(tmpdir(), `jscad-work-combined-${process.pid}-${name}.png`);
+  const [sectionOnly] = await renderViews(fx("nested.js"), { ...opts, paths: [out("section")] });
+  const [combined] = await renderViews(fx("nested.js"), {
+    ...opts,
+    paths: [out("combined")],
+    params: { "motor.width": 30 },
   });
-  expect(renders).toHaveLength(1);
+  expect(readFileSync(combined.path).equals(readFileSync(sectionOnly.path))).toBe(false);
 }, 60000);
 
 test("refuses params on a .scad model", async () => {
