@@ -10,7 +10,7 @@ import {
   spawnServerProcess,
   waitForServerStart,
 } from "../lib/init.js";
-import { startViewerServer } from "../lib/viewer-server.js";
+import { startViewerServer, viewerUrl, WORK_PORT } from "../lib/viewer-server.js";
 import {
   ensureNotes,
   isServerRunning,
@@ -42,13 +42,12 @@ const createJscadMd = (currentModel, serverPort) => {
 
 // Create .jscad-studio config
 const createConfig = (modelName, serverPort) => {
-  const baseUrl = `http://127.0.0.1:${serverPort}`;
   const config = {
     workspace: basename(cwd),
     currentModel: modelName,
     serverPort: serverPort,
     pid: process.pid,
-    viewerUrl: `${baseUrl}/#${modelName}`,
+    viewerUrl: viewerUrl(serverPort, modelName),
   };
 
   writeFileSync(pathResolve(cwd, ".jscad-studio"), JSON.stringify(config, null, 2));
@@ -146,7 +145,11 @@ const createConfig = (modelName, serverPort) => {
 
   // Start HTTP server to serve model files
   console.log("Starting HTTP server...");
-  const { server, port, localPackages } = await startViewerServer(cwd);
+  const { port, close } = await startViewerServer(cwd).catch((err) => {
+    if (err.code !== "EADDRINUSE") throw err;
+    console.error(`port ${WORK_PORT} is in use: stop the other server or set JSCAD_PORT`);
+    process.exit(1);
+  });
   console.log(`✓ HTTP server running on port ${port}`);
 
   createJscadMd(modelName, port);
@@ -158,10 +161,8 @@ const createConfig = (modelName, serverPort) => {
   console.log("═══════════════════════════════════════════════════════════");
   console.log("");
   console.log(`  ✓ Model: ${modelName}`);
-  console.log(`  ✓ Server: http://127.0.0.1:${port}`);
+  console.log(`  ✓ Server: http://localhost:${port}`);
   console.log(`  ✓ Viewer: ${config.viewerUrl}`);
-  for (const pkg of localPackages)
-    console.log(`  ✓ Local package: ${pkg.name} (${pkg.dir}/${pkg.file})`);
   console.log("");
   console.log("  This server is running in the foreground (Ctrl+C to stop).");
   console.log("  For single-command startup instead: jscad-work init <model|directory>.");
@@ -169,9 +170,9 @@ const createConfig = (modelName, serverPort) => {
   console.log("═══════════════════════════════════════════════════════════");
 
   // Keep process running
-  process.on("SIGINT", () => {
+  process.on("SIGINT", async () => {
     console.log("\nShutting down...");
-    server.close();
+    await close();
     process.exit(0);
   });
 })().catch((err) => {

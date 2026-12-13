@@ -156,8 +156,8 @@ test("modelTemplate + agentsMd contain the essentials", () => {
 test("jscadMd: session header, startup actions, and doc pointers", () => {
   const md = jscadMd("gear.js", 4321);
   expect(md).toMatch(/\*\*Current model\*\*: gear\.js/);
-  expect(md).toMatch(/\*\*Viewer\*\*: http:\/\/127\.0\.0\.1:4321\/#gear\.js/);
-  expect(md).toMatch(/Navigate the browser\*\* to `http:\/\/127\.0\.0\.1:4321\/#gear\.js`/);
+  expect(md).toMatch(/\*\*Viewer\*\*: http:\/\/localhost:4321\/#\/models\/gear\.js/);
+  expect(md).toMatch(/Navigate the browser\*\* to `http:\/\/localhost:4321\/#\/models\/gear\.js`/);
   expect(md).toMatch(
     /@url https:\/\/raw\.githubusercontent\.com\/jbroll\/jscad-fluent\/main\/llm\.txt/,
   );
@@ -178,7 +178,7 @@ test("jscadMd without a port says the viewer is not running and skips navigation
   const md = jscadMd("gear.js", null);
   expect(md).toMatch(/\*\*Viewer\*\*: not running \(start it with `jscad-work gear\.js`\)/);
   expect(md).not.toMatch(/Navigate the browser/);
-  expect(md).not.toMatch(/127\.0\.0\.1/);
+  expect(md).not.toMatch(/localhost/);
 });
 
 test("jscadMd: definition of done, conventions, params DSL, print rules, hazards", () => {
