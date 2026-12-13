@@ -2,11 +2,13 @@
 
 ## Viewer server
 
-`lib/viewer-server.js` starts an HTTP server on a random port for `jscad-work <model.js>` and `render`. It serves the model directory's files, and serves the jscadui viewer app either by proxying jscad.rkroll.com or, when `JSCAD_VIEWER_ROOT` is set, from a local build. It injects an SSE bridge script before `</body>` so open tabs reload on file changes and receive live parameter updates.
+`lib/viewer-server.js` wraps the local launcher in `../jscadui/apps/jscad-web/scripts/local/`, imported at run time, for `jscad-work <model.js>` and `render`. `startViewerServer(directory, { port })` starts the app on the port and the compute frame on the port above it, and serves the model directory. The page reads that directory through `/api/fs` and reloads when files in it change. Fluent and anchors come from the frame's own bundles, so nothing here serves or overrides packages.
 
-The viewer resolves bare package names such as `@jbroll/jscad-anchors` to jsdelivr. When `JSCAD_LOCAL_PACKAGES` names local package directories, the server serves their browser files at `/__studio/packages/<name>/<file>`, uncached, and injects `window.jscadModuleOverrides` (a `{ packageName: url }` map) before `main.js` runs. jscadui's `getBundles` adds those URLs as bundle aliases, so the tab loads the local builds instead of jsdelivr.
+jscadui bakes the app and frame origins into each build. That is why the ports are fixed and each port has its own build directory, `../jscadui/apps/jscad-web/build_local_<port>`, made by `npm run build:siblings`. The work server uses `JSCAD_PORT` (default 7387) and `render` uses `JSCAD_RENDER_PORT` (default 7397), so a render can run while the work server is up. A missing build stops startup with the build command. A taken port or frame port fails with `EADDRINUSE`. The launcher's own log lines go to stderr, so `render`'s stdout stays one JSON document.
 
-`JSCAD_VIEWER_ROOT` and `JSCAD_LOCAL_PACKAGES` default to the sibling builds next to this repo (`../jscadui/apps/jscad-web/build`, `../jscad-anchors`, `../jscad-fluent`) when the matching build files exist and the variable is unset, so an unpublished `@jbroll/jscad-anchors` and jscad-fluent's unpublished anchor methods work without configuration. An explicit empty string turns a default off. The repo root for these defaults comes from the module's own location, not the working directory.
+`render` keeps one server per process, started on first use and restarted when the model directory changes. A busy render port is retried every 250 ms until the render timeout.
+
+The page has no hook for values from outside, so `render -p` and `--section` write a wrapper model beside the model (`lib/section.js`, `jscad-render-<pid>-<model>.js`), load it in place of the model, and delete it afterward. The wrapper requires the model and calls its `main` with a Proxy over the viewer's parameter object. Values from `-p` override the viewer's, and the model's parameter definitions still reach the viewer. With `--section` the wrapper also cuts the result with a boolean.
 
 ## `init` orchestration
 

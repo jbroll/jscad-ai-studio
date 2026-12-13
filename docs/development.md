@@ -31,12 +31,12 @@ The four repos sit side by side:
 (cd ../jscad-fluent && npm install)
 npm install
 npx playwright install chromium
-(cd ../jscadui/apps/jscad-web && node build.js --skipDocs)
+npm run build:siblings
 ```
 
 The git hooks use the global Lefthook (`npm install -g lefthook`); run `lefthook install` once per clone. If `npm ls @jscad/modeling` reports an `invalid` copy left from an older lockfile, delete `node_modules` and `package-lock.json` (it is not tracked) and install again.
 
-`npm run build:siblings` builds `../jscad-anchors`, `../jscad-fluent`, and the jscadui viewer, in that order, stopping at the first failure. Run it again after pulling those repos. The viewer server defaults `JSCAD_VIEWER_ROOT` and `JSCAD_LOCAL_PACKAGES` to these builds when they exist; see [Configuration](install.md#configuration).
+`npm run build:siblings` builds `../jscad-anchors`, `../jscad-fluent`, and one jscadui viewer build per port (`build_local_7387` for the work server, `build_local_7397` for `render`), in that order, stopping at the first failure. Run it again after pulling jscadui, jscad-anchors or jscad-fluent: nothing rebuilds the viewer when they change. See [Configuration](install.md#configuration).
 
 ## Test
 
@@ -44,8 +44,7 @@ The git hooks use the global Lefthook (`npm install -g lefthook`); run `lefthook
 
 - `../OpenJSCAD.org` (branch `fork-main`), `../jscad-fluent` and `../jscadui` beside this repo, as for any use.
 - Chromium from `npx playwright install chromium`, or a system Chromium named by `JSCAD_CHROMIUM`. Without it the render tests fail with Playwright's `Executable doesn't exist` error and the install command.
-- A built viewer at `../jscadui/apps/jscad-web/build`. `vitest.config.js` sets `JSCAD_VIEWER_ROOT` to it, so the render tests load the viewer locally and need no network. Without the build they fail with `no viewer build at ...` and the build command. Rebuild after changing the viewer in jscadui.
-- The render tests also need `../jscad-anchors` and `../jscad-fluent` built (`npm run build` in each). `vitest.config.js` sets `JSCAD_LOCAL_PACKAGES` to them unless it is already set.
+- The viewer build for port 7397 at `../jscadui/apps/jscad-web/build_local_7397`, from `npm run build:siblings`. The render tests load the viewer from it and need no network. Without it they fail with `no viewer build for port 7397` and the build command. The viewer-server tests use the 7387 build. The render tests bind ports 7397 and 7398, and the viewer-server tests 7387 and 7388.
 
 `test/llm-sync.test.js` fails when `docs/reference/jscad-fluent-llm.txt` differs from `../jscad-fluent/llm.txt`; `npm run sync-llm` fixes it.
 

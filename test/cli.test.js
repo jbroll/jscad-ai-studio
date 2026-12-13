@@ -1,18 +1,9 @@
 import { execFile } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { createServer } from "node:http";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { afterEach, expect, test } from "vitest";
 import { RENDER_DIR, runCli, SUBCOMMANDS, VIEWS } from "../lib/cli.js";
 
 const fx = (n) => new URL(`./fixtures/${n}`, import.meta.url).pathname;
@@ -403,56 +394,6 @@ test("library get exits 1 for an unknown id; unknown library subcommand exits 2"
   expect(bad.code).toBe(2);
 });
 
-let srv;
-let port;
-let received;
-beforeAll(async () => {
-  srv = createServer((req, res) => {
-    let body = "";
-    req.on("data", (c) => {
-      body += c;
-    });
-    req.on("end", () => {
-      received = JSON.parse(body);
-      res.end(JSON.stringify({ ok: true, clients: 2 }));
-    });
-  });
-  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
-  port = srv.address().port;
-});
-afterAll(() => srv.close());
-
-test("live-params posts JSON to the server named in .jscad-studio", async () => {
-  const dir = tmp();
-  writeFileSync(join(dir, ".jscad-studio"), JSON.stringify({ serverPort: port }));
-  const r = await run(["live-params", '{"size":33,"color":"#ff0000"}'], { cwd: dir });
-  expect(r.code).toBe(0);
-  expect(received).toEqual({ params: { size: 33, color: "#ff0000" } });
-  expect(r.json).toEqual({ ok: true, clients: 2 });
-});
-
-test("live-params with a model finds .jscad-studio above the model, not in the cwd", async () => {
-  const dir = tmp();
-  writeFileSync(join(dir, ".jscad-studio"), JSON.stringify({ serverPort: port }));
-  mkdirSync(join(dir, "parts"));
-  writeFileSync(join(dir, "parts", "arm.js"), "module.exports = {};");
-  const r = await run(["live-params", join(dir, "parts", "arm.js"), '{"size":4}'], { cwd: tmp() });
-  expect(r.code).toBe(0);
-  expect(received).toEqual({ params: { size: 4 } });
-  const flag = await run(["live-params", "-p", '{"size":5}', "parts/arm.js"], { cwd: dir });
-  expect(flag.code).toBe(0);
-  expect(received).toEqual({ params: { size: 5 } });
-  const missing = await run(["live-params", "nope.js", '{"size":1}'], { cwd: dir });
-  expect(missing.code).toBe(2);
-  expect(missing.stderr).toMatch(/no such model file: nope\.js/);
-});
-
-test("live-params without a server exits 1", async () => {
-  const r = await run(["live-params", '{"size":1}'], { cwd: tmp() });
-  expect(r.code).toBe(1);
-  expect(r.stderr).toMatch(/jscad-work/);
-});
-
 test.each([
   [["eval"], /model path required/],
   [["eval", "missing.js"], /no such model file: missing\.js/],
@@ -464,7 +405,6 @@ test.each([
   [["dfm", fx("cube.js"), "--up", "z"], /--up takes one of \+x, -x, \+y, -y, \+z, -z/],
   [["dfm", fx("cube.js"), "--wall", "0"], /--wall takes a thickness in mm above 0/],
   [["dfm", fx("cube.js"), "--overhang", "91"], /--overhang takes degrees, 0 to 90/],
-  [["live-params"], /params JSON required/],
   [["library", "get"], /catalog id required/],
 ])("usage error exits 2: %j", async (argv, message) => {
   const r = await run(argv);
@@ -488,7 +428,6 @@ test("every subcommand prints help and exits 0", async () => {
     ["verify-spec"],
     ["library", "search"],
     ["library", "get"],
-    ["live-params"],
   ]) {
     const r = await run([...argv, "--help"]);
     expect(r.code, argv.join(" ")).toBe(0);
@@ -507,7 +446,6 @@ test("subcommand names cannot be mistaken for model files", () => {
     "export",
     "interference",
     "library",
-    "live-params",
     "measure",
     "params",
     "parts",

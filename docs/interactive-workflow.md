@@ -2,10 +2,10 @@
 
 A user and an agent work on the same model files through two surfaces, both served by one local viewer server:
 
-- **The browser tab**: the jscad.rkroll.com viewer app, served locally, for orbiting, scrubbing parameter sliders, and visual review.
+- **The browser tab**: the jscadui viewer app from a local build, for orbiting, scrubbing parameter sliders, and visual review.
 - **The `jscad-work` model subcommands**: the agent runs them through its shell to evaluate, measure, check, render, and export without a browser.
 
-`jscad-work live-params` connects the two: the agent pushes parameter values into the user's open tab.
+The agent renders with `render -p` to show a parameter value. The user changes values in the tab's parameter panel.
 
 ## Starting a session
 
@@ -13,9 +13,9 @@ Single command: `jscad-work init my-bracket.js` (or a directory). It scaffolds t
 
 Two terminals: run `jscad-work my-bracket.js` yourself, open the printed viewer URL, and start the agent with *"Read ./JSCAD.md and complete the startup actions."*
 
-Either way the server writes `JSCAD.md` (rules and the viewer URL, rewritten on every start), creates `NOTES.md` once for targets and decisions, and writes `.jscad-studio` so `jscad-work live-params` can find it. [user-manual.md](user-manual.md#the-server) has the details.
+Either way the server writes `JSCAD.md` (rules and the viewer URL, rewritten on every start), creates `NOTES.md` once for targets and decisions, and writes `.jscad-studio` with the server's pid and viewer URL. [user-manual.md](user-manual.md#the-server) has the details.
 
-Nothing else persists. To resume after a reboot or a closed terminal, start again. The port changes, and `JSCAD.md` and `.jscad-studio` are rewritten with it. Your model files and `NOTES.md` carry the work.
+Nothing else persists. To resume after a reboot or a closed terminal, start again. `JSCAD.md` and `.jscad-studio` are rewritten. Your model files and `NOTES.md` carry the work.
 
 ## Inner loop: the agent's shell
 
@@ -29,7 +29,6 @@ Nothing else persists. To resume after a reboot or a closed terminal, start agai
 | `jscad-work export <model> -o part.stl` | STL, 3MF, OBJ, or SVG file |
 | `jscad-work parts <model>` | Sibling part files and their exports |
 | `jscad-work library search` / `library get` | Existing catalog models |
-| `jscad-work live-params JSON` | Push parameter values into the open tab |
 
 Typical cadence: edit the model, `eval`, then `measure` against the stated target. Before calling a change done: `check` with the printer bed, then `render --view all` and inspect every view. `JSCAD.md` states this as the definition of done.
 
@@ -39,11 +38,7 @@ In Claude Code, `jscad-work init` adds the allow rule `Bash(jscad-work *)` to `.
 
 - Orbit, pan, and zoom.
 - Scrub parameter sliders. `live: true` parameters re-run as you drag.
-- Editing a served `*.js` or `*.scad` file reloads the tab within about 150 ms with the camera kept.
-
-### live-params
-
-`jscad-work live-params '{"size":33}'` posts to the server named in `.jscad-studio`, which sends the values over server-sent events to the bridge injected into each open tab, which calls `window.jscadStudio.setParams`. The tab re-runs the model. The agent can show "the bracket at 33 mm" in your view, or sweep a parameter to show a tradeoff.
+- Editing a served `*.js` or `*.scad` file reloads the tab with the camera kept.
 
 ### Letting the agent drive the browser
 
@@ -57,7 +52,7 @@ Optional. With Chrome DevTools MCP configured in `~/.claude.json`, Claude can na
 }
 ```
 
-`jscad-work render` and `live-params` work without it.
+`jscad-work render` works without it.
 
 ## Composing models
 
@@ -72,5 +67,5 @@ Optional. With Chrome DevTools MCP configured in `~/.claude.json`, Claude can na
 3. It edits `motor-mount.js`; `jscad-work eval motor-mount.js` exits 1 on a typo, and it fixes it.
 4. `jscad-work measure` confirms the bolt-circle spacing; `jscad-work check --bed 220,220,250` confirms it fits.
 5. `jscad-work render motor-mount.js --view all -p '{"wall":4}'` previews a thicker wall in seven PNGs.
-6. `jscad-work live-params '{"wall":4}'` shows the change in your tab; you orbit and agree.
+6. You set `wall` to 4 in the tab's parameter panel, orbit, and agree.
 7. `jscad-work export motor-mount.js -o motor-mount.stl`.

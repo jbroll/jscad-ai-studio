@@ -1,6 +1,6 @@
 # User manual
 
-`jscad-work` is one command with three jobs: it sets up a workspace, runs the viewer server, and runs the model tools (`eval`, `measure`, `check`, `dfm`, `interference`, `verify-spec`, `render`, `export`, `parts`, `compare`, `library`, `live-params`). Install it with `npm link` in the clone or through the Claude Code plugin; see [install.md](install.md).
+`jscad-work` is one command with three jobs: it sets up a workspace, runs the viewer server, and runs the model tools (`eval`, `measure`, `check`, `dfm`, `interference`, `verify-spec`, `render`, `export`, `parts`, `compare`, `library`). Install it with `npm link` in the clone or through the Claude Code plugin; see [install.md](install.md).
 
 ## Workspace and server
 
@@ -36,12 +36,12 @@ Claude Code applies allow rules from a project's `.claude/settings.json` only af
 
 `jscad-work <model.js>` runs in the foreground until Ctrl+C or `jscad-work stop`; `jscad-work init` runs the same server in the background. Each start:
 
-1. Starts an HTTP server on a random port. It serves the directory's files, proxies the viewer app from jscad.rkroll.com (or serves the local build named by `JSCAD_VIEWER_ROOT`), and injects a bridge for live parameters and reload. It also serves `JSCAD_LOCAL_PACKAGES` files at `/__studio/packages/<name>/<file>`, uncached, and the tab loads them instead of jsdelivr; a missing build stops startup with `no <file> in <dir>; run npm run build there`. `JSCAD_VIEWER_ROOT` and `JSCAD_LOCAL_PACKAGES` default to the sibling builds next to this repo when unset; see [Configuration](install.md#configuration).
+1. Starts jscadui's local viewer server on port 7387 (`JSCAD_PORT`), with the compute frame on the next port. It serves the directory's files, and open tabs reload when they change. A port in use exits 1 with `port 7387 is in use: stop the other server or set JSCAD_PORT`, and a missing viewer build exits with `no viewer build for port 7387: run npm run build:siblings in <repo>`; see [Configuration](install.md#configuration).
 2. Rewrites `JSCAD.md` with the viewer URL and creates `NOTES.md` if missing.
 3. Writes `.jscad-studio`: `{ workspace, currentModel, serverPort, pid, viewerUrl }`.
-4. Prints the viewer URL, and one line per served local package.
+4. Prints the viewer URL, `http://localhost:7387/#/models/<model>`.
 
-If `.jscad-studio` names a live pid, it reuses that server and exits. Editing a served `*.js` or `*.scad` file reloads open tabs within about 150 ms.
+If `.jscad-studio` names a live pid, it reuses that server and exits. Editing a served `*.js` or `*.scad` file reloads open tabs.
 
 ## Model tools
 
@@ -358,16 +358,17 @@ Loads the model once in headless Chromium through a local viewer server and writ
 | `--section AXIS[,OFFSET[,+\|-]]` | Cut the model at the plane `AXIS = OFFSET` and show one side. `OFFSET` defaults to the bounding-box center. `+` keeps coordinates above the plane, `-` below; the default (`+` for `x` and `y`, `-` for `z`) keeps the side whose cut face looks at the `left`, `front`, and `top` views. Default file names gain `-section-AXIS` |
 | `-o, --output FILE` | PNG path. With several views, `-<view>` goes before `.png`: `-o shots/arm.png --view top,iso` writes `shots/arm-top.png` and `shots/arm-iso.png`. Default `.jscad-work/<model>-<view>.png` in the current directory |
 | `--size WxH` | Viewport and PNG size in pixels, default `800x600` |
-| `-p, --params JSON` | Applied in the viewer before the screenshots |
+| `-p, --params JSON` | Applied in the viewer before the screenshots. Needs a `.js` model |
 
 ```json
 {"ok":true,"width":800,"height":600,"renders":[{"view":"iso","path":"/work/.jscad-work/arm.js-iso.png"}]}
 ```
 
 - Render waits until the viewer has drawn the model. A model that throws in the viewer exits 1 with `model error in viewer: <message>`, and a model that does not finish within `--timeout` exits 1 with `render timeout: ...`.
-- Needs Chromium through Playwright; set `JSCAD_CHROMIUM` to use a system Chromium. Needs network access to jscad.rkroll.com, which serves the viewer app, unless `JSCAD_VIEWER_ROOT` names a local viewer build. `render` uses the same `JSCAD_LOCAL_PACKAGES` variable as the server.
-- `-p` needs the deployed viewer's `window.jscadStudio` hook.
-- `--section` intersects each solid with a box covering the kept side, so cut faces are closed and keep the item's color. It loads a generated `.jscad-section-<pid>-<model>.js` beside the model and deletes it afterwards. A section offset outside the model exits 1 with `model error in viewer: section offset ...`.
+- Needs Chromium through Playwright; set `JSCAD_CHROMIUM` to use a system Chromium. It needs no network access, only the viewer build for `JSCAD_RENDER_PORT` (default 7397) from `npm run build:siblings`.
+- `-p` and `--section` load a generated `jscad-render-<pid>-<model>.js` beside the model, which exists only for the length of the render. `-p` values override the viewer's parameter values; the model's parameter definitions are unchanged.
+- Render uses its own port, so it runs while the work server is up. Two renders at once queue on the port: the second retries until the first finishes or `--timeout` passes, then exits 1 with `port 7397 is in use: another render may be running, or set JSCAD_RENDER_PORT`.
+- `--section` intersects each solid with a box covering the kept side, so cut faces are closed and keep the item's color. A section offset outside the model exits 1 with `model error in viewer: section offset ...`.
 
 ```json
 {"ok":true,"width":800,"height":600,"section":{"axis":"y","offset":null,"keep":"+"},"renders":[{"view":"front","path":"/work/.jscad-work/bearing.js-front-section-y.png"}]}
@@ -461,20 +462,6 @@ Prints the full catalog entry (dimensions, tags, techniques, `runs`, `polygonCou
 ```
 
 `require` that path from a model to reuse the part.
-
-### `live-params`
-
-```
-jscad-work live-params [MODEL] JSON
-```
-
-Pushes parameter values into every viewer tab open on the running server, which re-runs the model. It needs a running `jscad-work <model.js>` and reads the port from that server's `.jscad-studio`, looking in the model's directory and then each parent. Without `MODEL` the search starts in the current directory. `-p JSON` works in place of the JSON argument.
-
-```json
-{"ok":true,"clients":1}
-```
-
-`clients` is the number of tabs that received the values.
 
 ## Model languages
 

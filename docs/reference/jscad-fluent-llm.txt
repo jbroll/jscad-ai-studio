@@ -6,7 +6,8 @@ Fluent wrapper for JSCAD. All methods chainable. REQUIRE NOT IMPORT: `const jf =
 ## CRITICAL CONSTRAINTS
 - Angles: RADIANS (not degrees). Use Math.PI
 - Colors: 0-1 range (not 0-255)
-- Booleans: all inputs must be same type (all 2D or all 3D)
+- Booleans: all inputs must be same type (all 2D or all 3D); non-geometry throws TypeError
+- { points, faces } is data, not a solid: jf.polyhedron({ points, faces }), never new jf.FluentGeom3({ points, faces })
 - All operations return NEW objects (immutable, like standard JSCAD)
 - Measurements return values (not chainable)
 
@@ -26,7 +27,7 @@ jf.roundedRectangle({ size?: Vec2=[2,2], center?: Vec2=[0,0], roundRadius?: numb
 jf.square({ size?: number=2, center?: Vec2=[0,0] })
 jf.circle({ radius?: number=1, center?: Vec2=[0,0], startAngle?: number=0, endAngle?: number=2*PI, segments?: number=32 })
 jf.ellipse({ radius?: Vec2=[1,1], center?: Vec2=[0,0], startAngle?: number=0, endAngle?: number=2*PI, segments?: number=32 })
-jf.polygon(points: Vec2[])  // counter-clockwise for extrusion
+jf.polygon(points: Vec2[])  // counter-clockwise for extrusion; new jf.FluentGeom2(points) does the same
 jf.star({ vertices?: number=5, outerRadius?: number=1, innerRadius?: number=0, density?: number=2, startAngle?: number=0, center?: Vec2=[0,0] })
 jf.triangle({ type?: 'SSS'|'AAS'|'ASA'|'SAS'|'SSA'='SSS', values?: [number,number,number]=[1,1,1] })  // A=angle (radians), S=side length
 
@@ -34,6 +35,37 @@ jf.triangle({ type?: 'SSS'|'AAS'|'ASA'|'SAS'|'SSA'='SSS', values?: [number,numbe
 
 jf.arc({ center?: Vec2=[0,0], radius?: number=1, startAngle?: number=0, endAngle?: number=2*PI, segments?: number=32, makeTangent?: boolean=false })
 jf.line(points: Vec2[])
+jf.path({ closed?: boolean=false }, points: Vec2[])
+
+// Building paths -> new FluentPath2
+.appendPoints(points: Vec2[])
+.appendArc({ endpoint: Vec2, radius?: Vec2=[0,0], xaxisrotation?: number=0, clockwise?: boolean=false, large?: boolean=false, segments?: number=16 })  // SVG-style arc to endpoint
+.appendBezier({ controlPoints: Vec2[], segments?: number=16 })   // last control point is the end
+.close()
+.concat(...paths)
+.reverse()
+// closed path -> area: jf.polygon(path.toPoints())
+
+## TEXT (single-stroke font -> FluentPath2Array, one open path per stroke)
+
+jf.vectorText({ xOffset?: number=0, yOffset?: number=0, height?: number=14, lineSpacing?: number=2.142857, letterSpacing?: number=1, align?: 'left'|'center'|'right'='left', extrudeOffset?: number=0 }, text: string)
+jf.vectorText(text: string)
+jf.vectorChar(options, char) -> { width, height, segments: FluentPath2Array }   // width = advance to next char
+// height = lowercase height; uppercase is 1.5x. Give strokes width, then union:
+// jf.union(jf.vectorText({ height: 8 }, 'JSCAD').expand({ delta: 1, corners: 'round' })).extrudeLinear({ height: 2 })
+
+## CURVES AND HULL POINTS (data for jf.polygon / jf.polyhedron)
+
+jf.curves.bezier.create(points) -> bezier
+jf.curves.bezier.valueAt(t, bezier) -> point      // t in 0..1
+jf.curves.bezier.tangentAt(t, bezier) -> vector
+jf.curves.bezier.length(segments, bezier) -> number
+jf.curves.bezier.lengths(segments, bezier) -> number[]
+jf.curves.bezier.arcLengthToT({ distance?: number=0, segments?: number=100 }, bezier) -> t
+jf.hullPoints2(points: Vec2[]) -> Vec2[]                          // counter-clockwise
+jf.hullPoints3(points: Vec3[]) -> { points, faces }               // jf.polyhedron(jf.hullPoints3(pts))
+// const c = jf.curves.bezier.create([[0,0],[5,10],[10,0]]);
+// jf.polygon(Array.from({ length: 17 }, (_, i) => jf.curves.bezier.valueAt(i / 16, c)).reverse())  // CCW
 
 ## 3D PRIMITIVES -> FluentGeom3
 
@@ -89,6 +121,10 @@ jf.polyhedron({ points: Vec3[], faces: number[][], colors?: RGBA[], orientation?
 .centerY()
 .centerZ()
 .transform(matrix: Mat4)
+.align({ modes?: ('min'|'max'|'center'|'none')[]=['center','center','min'], relativeTo?: (number|null)[]=[0,0,0], grouped?: boolean=false })
+    // move so bounding box min/max/center meets relativeTo per axis; 'none' leaves an axis alone
+jf.align(options, ...geometries) -> [FluentGeom2|FluentGeom3|FluentPath2, ...]   // grouped: true keeps spacing
+// part.align({ modes: ['min', 'min', 'min'], relativeTo: [0, 0, 0] })   // corner at origin
 
 ## COLOR -> new instance
 
@@ -105,6 +141,18 @@ jf.colors.rgbToHsl(rgb: RGB) -> [h,s,l]
 jf.colors.rgbToHsv(rgb: RGB) -> [h,s,v]
 jf.colors.css.<name>                                // 150+ CSS colors: .red, .lightblue, etc.
 
+## MATH UTILITIES (jf.utils.*, jf.maths.*)
+
+jf.utils.degToRad(degrees) -> radians
+jf.utils.radToDeg(radians) -> degrees
+jf.utils.radiusToSegments(radius, minimumLength, minimumAngle) -> number  // at least 4; 0 ignores a limit
+jf.utils.flatten(nestedArrays) -> flat array
+jf.maths.constants.TAU                              // also EPS (1e-5), NEPS (1e-13), spatialResolution (1e5)
+jf.maths.vec2.* / vec3.* / vec4.* / mat4.*          // output first: vec3.add(vec3.create(), a, b)
+jf.maths.line2.* / line3.* / plane.*                // line2 [nx,ny,d], line3 [origin,dir], plane [nx,ny,nz,d]
+jf.maths.utils.area(points) / .sin / .cos / .solve2Linear / .intersect
+// part.transform(jf.maths.mat4.fromZRotation(jf.maths.mat4.create(), Math.PI / 4))
+
 ## BOOLEANS & COMBINING -> new instance (inputs must match geometry type)
 
 // Method chaining - accepts spread args, arrays, or mixed
@@ -114,9 +162,15 @@ jf.colors.css.<name>                                // 150+ CSS colors: .red, .l
 .minkowski(...others)       // a.minkowski(b), a.minkowski(b, c) - 3D only
 
 // Top-level functions - for combining multiple geometries
-jf.union(...geometries)     // jf.union(a, b, c), jf.union([a, b, c])
+jf.union(...geometries)     // jf.union(a, b, c), jf.union([a, b, c]), jf.union(fluentArray)
 jf.subtract(...geometries)  // jf.subtract(base, hole1, hole2), jf.subtract(base, [holes])
 jf.intersect(...geometries) // jf.intersect(a, b, c), jf.intersect([a, b, c])
+jf.hull(...geometries)      // jf.hull(a, b), jf.hull([a, b]): convex hull, same as jf.geom3Array(a, b).hull()
+jf.hullChain(...geometries) // jf.hullChain(a, b, c): hull each neighbouring pair, unioned
+
+.scission() -> FluentGeom3Array  // 3D: split into disconnected pieces
+.scission() -> FluentGeom2Array  // 2D: one shape per outer outline with the holes inside it
+// const [left, right] = jf.union(a, b).scission()
 
 // Minkowski sum - useful for rounding edges, collision volumes, swept shapes
 // Example: rounded cube
@@ -133,7 +187,7 @@ jf.cube({ size: 10 }).minkowski(jf.sphere({ radius: 1 }))
 .alignTo(parent, direction, { inset?: number=0, inside?: boolean=false }) -> new instance  // translate only
 .subtract(...tools, { carry: { prefix: tool } })       // keeps tool's frames as 'prefix.name'
 // union keeps first operand's frames plus new names from the rest; subtract/intersect keep the first operand's only
-// hull, expand, offset, extrude, minkowski results have no frames
+// hull, expand, offset, extrude, minkowski, scission results have no frames
 
 // Example: plate with a bolt hole, then a bolt pushed 5mm down into it from the top face
 const hole = jf.cylinder({ radius: 2, height: 10 }).withAnchors({ axis: { origin: [0,0,2.5], z: [0,0,1] } }).translate([10, 0, 0]);
@@ -159,7 +213,13 @@ array.append(geom3) -> FluentGeom*Array     // adds to array (chainable)
 // 2D arrays only - batch extrusion (extrudes each element)
 .extrudeLinear(options) -> FluentGeom3Array
 .extrudeRotate(options) -> FluentGeom3Array
+.extrudeHelical(options) -> FluentGeom3Array
+.extrudeRectangular(options) -> FluentGeom3Array   // also on path arrays
+// path arrays
+.expand(options) -> FluentGeom2Array
 
+// Items are fluent (FluentGeom2/FluentGeom3/FluentPath2): arr[0].translate(...) works
+// filter/slice keep the array class; map returns a plain array
 // Transforms on arrays apply to all elements
 array.translate([x,y,z]) -> FluentGeom*Array
 array.rotate([rx,ry,rz]) -> FluentGeom*Array
@@ -187,13 +247,41 @@ const result = arr.hull();
 
 ## EXPANSION -> new instance
 
-.expand({ delta?: number=1, corners?: Corners='edge', segments?: number=16 })
+.expand({ delta?: number=1, corners?: Corners='edge', segments?: number=16 })  // FluentPath2 -> FluentGeom2 (an area)
 .offset({ delta?: number=1, corners?: Corners='edge', segments?: number=16 })  // 2D only
 
-## EXTRUSION (FluentGeom2 -> FluentGeom3)
+## EXTRUSION (-> FluentGeom3)
 
+// FluentGeom2
 .extrudeLinear({ height?: number=1, twistAngle?: number=0, twistSteps?: number=1 })
 .extrudeRotate({ angle?: number=2*PI, startAngle?: number=0, segments?: number=12, overflow?: 'cap'='cap' })
+.extrudeHelical({ angle?: number=2*PI, startAngle?: number=0, pitch?: number=10, height?: number=0, endOffset?: number=0, segmentsPerRotation?: number=32 })
+    // threads, springs: shape X = distance from Z axis, shape Y -> Z; place the shape at positive X
+.extrudeRectangular({ size?: number=1, height?: number=1, corners?: Corners='edge', segments?: number=16 })
+    // wall along the outlines: expand by size each side, extrude height
+.extrudeFromSlices({ numberOfSlices?: number=2, capStart?: boolean=true, capEnd?: boolean=true, close?: boolean=false, repair?: boolean=true, callback?: (progress 0..1, index, base) => slice | null })
+// FluentPath2 (jf.line, jf.arc, jf.path)
+.extrudeRectangular({ size?: number=1, height?: number=1, corners?: Corners='edge', segments?: number=16 })  // wall along the path
+// FluentGeom3 -> FluentGeom2
+.project({ axis?: Vec3=[0,0,1], origin?: Vec3=[0,0,0] })   // shadow on a plane, rotated into XY
+
+jf.extrudeFromSlices(options, baseSlice) -> FluentGeom3
+jf.slice.fromPoints(points) | .fromSides(shape.toSides()) | .transform(mat4, slice) | .reverse(slice) | .create(edges?) | .clone | .calculatePlane | .toEdges | .toPolygons | .equals | .isA
+
+// Examples:
+jf.circle({ radius: 1, center: [6, 0] }).extrudeHelical({ angle: Math.PI * 6, pitch: 3 })  // 3-turn coil
+jf.arc({ radius: 20, endAngle: Math.PI }).extrudeRectangular({ size: 1, height: 5 })       // curved wall
+const { mat4 } = jf.maths;
+jf.square({ size: 10 }).extrudeFromSlices({ numberOfSlices: 10,
+  callback: (t, i, base) => jf.slice.transform(mat4.fromTranslation(mat4.create(), [0, 0, t * 20]), jf.slice.fromSides(base.toSides())) })
+
+## CLEANUP -> new instance
+
+.generalize({ snap?: boolean=false, simplify?: boolean=false, triangulate?: boolean=false })  // changes 3D only
+.snap()                         // snap vertices to the geometry's precision
+.retessellate()                 // 3D only: merge coplanar polygons
+.invert()                       // 3D: flip faces, fixes an inside-out solid (negative measureVolume); 2D: reverse sides
+.clone()                        // separate copy with color and anchors
 
 ## MEASUREMENTS -> values (not chainable)
 
@@ -201,8 +289,18 @@ const result = arr.hull();
 .measureBoundingSphere() -> [centroid: Vec3, radius: number]
 .measureCenter() -> Vec3
 .measureDimensions() -> [width, depth, height]
-.measureArea() -> number        // 2D only
+.measureArea() -> number        // 2D area; 3D surface area; 0 for paths
 .measureVolume() -> number      // 3D only
+.measureCenterOfMass() -> Vec3  // 2D and 3D (not paths)
+.measureEpsilon() -> number     // precision used when comparing points
+
+// On a FluentGeom*Array: one result per item, in order -> number[] / Vec3[] / BoundingBox[]
+// arr.measureVolume() -> [8, 64]; arr.measureBoundingBox() -> [box, box]
+// Several shapes as one group (spread or arrays):
+jf.measureAggregateArea(...geoms) -> number
+jf.measureAggregateVolume(...geoms) -> number
+jf.measureAggregateBoundingBox(...geoms) -> [[minX,minY,minZ], [maxX,maxY,maxZ]]
+jf.measureAggregateEpsilon(...geoms) -> number
 
 ## UTILITY
 
@@ -210,7 +308,9 @@ const result = arr.hull();
 .toString() -> string
 .toPoints() -> Vec2[]           // 2D only
 .toOutlines() -> Vec2[][]       // 2D only
+.toSides() -> [Vec2, Vec2][]    // 2D only, for jf.slice.fromSides
 .toPolygons() -> {vertices: Vec3[]}[]  // 3D only
+jf.isGeom2(x) / jf.isGeom3(x) / jf.isPath2(x) -> boolean   // fluent or raw geometry
 
 ## EXAMPLE
 

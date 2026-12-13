@@ -13,7 +13,7 @@
   git clone -b fork-main https://github.com/jbroll/OpenJSCAD.org ../OpenJSCAD.org
   git clone https://github.com/jbroll/jscad-anchors ../jscad-anchors
   ```
-- For `jscad-work render`: Chromium through Playwright (`npx playwright install chromium`), or a system Chromium named by `JSCAD_CHROMIUM`. The viewer app comes from jscad.rkroll.com, which needs network access, or from a local jscadui build named by `JSCAD_VIEWER_ROOT` (see [Configuration](#configuration)).
+- For `jscad-work render`: Chromium through Playwright (`npx playwright install chromium`), or a system Chromium named by `JSCAD_CHROMIUM`. It needs no network access: the viewer is a local build from `npm run build:siblings` (see [Configuration](#configuration)).
 - Linux or macOS. `bin/jscad-work` is a symlink.
 
 ## CLI
@@ -56,8 +56,10 @@ OpenCode: see [opencode-setup.md](opencode-setup.md).
 | Variable | Effect |
 |---|---|
 | `JSCAD_CHROMIUM` | Path to a system Chromium for `render`, in place of Playwright's. Renders time out with `/usr/bin/chromium` on this machine; leave it unset and let Playwright's bundled Chromium run `render` |
-| `JSCAD_VIEWER_ROOT` | A built jscadui viewer directory. The viewer server serves it instead of proxying jscad.rkroll.com, so `render` and the browser tab work offline. Defaults to `../jscadui/apps/jscad-web/build` when that build exists and the variable is unset; set it to an empty string to turn the default off and proxy jscad.rkroll.com instead. Build it with `npm run build:siblings` or `node build.js --skipDocs` in `../jscadui/apps/jscad-web` |
-| `JSCAD_LOCAL_PACKAGES` | Comma-separated package directories whose browser file the viewer server serves in place of jsdelivr. Defaults to `../jscad-anchors,../jscad-fluent` when both are built and the variable is unset; set it to an empty string to turn the default off. Each needs its build (`npm run build:siblings`, or `npm run build` in each). The file is `jsdelivr`, else a string `browser`, else `main` from its `package.json` |
+| `JSCAD_PORT` | Port of the work server (default 7387); the compute frame uses the next port. Its build is `../jscadui/apps/jscad-web/build_local_7387`, made by `npm run build:siblings` |
+| `JSCAD_RENDER_PORT` | Port of the server `render` starts (default 7397), also with a frame on the next port. Its build is `../jscadui/apps/jscad-web/build_local_7397`, made by `npm run build:siblings` |
+
+A port other than the default needs its own build: `build:siblings` builds only the ports set in the environment it runs in.
 
 ## Upgrade
 
