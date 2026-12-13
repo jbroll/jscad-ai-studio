@@ -6,17 +6,17 @@
 
 | Command | Effect |
 |---|---|
-| `jscad-work init [model.js\|directory] [--force]` | Scaffolds the workspace, starts the work server and browser, and runs Claude in it |
+| `jscad-work init [model.js\|directory] [--force] [--opencode]` | Scaffolds the workspace, starts the work server and browser, and runs Claude in it |
 | `jscad-work <model.js>` | Starts the viewer server for a model in the current directory, creating the model from a template if it does not exist |
 | `jscad-work stop` | Stops the server named in `.jscad-studio` |
 | `jscad-work plugin-root` | Prints the repository directory; the Claude Code marketplace entry runs it |
 | `jscad-work` | Prints usage and the `.js` models in the current directory |
 
-A model name without `.js` gets `.js` added, except the tool subcommand names below.
+A model name without an extension gets `.js` added, except the tool subcommand names below. A missing model with another extension, such as `part.scad`, exits 1 with `no such model: part.scad`.
 
 ### `init`
 
-`jscad-work init [model.js|directory] [--opencode]` is the one command that gets a workspace running: `claude` starts inside it with the browser already open on the model. `--opencode` starts `opencode` instead.
+`jscad-work init [model.js|directory] [--force] [--opencode]` is the one command that gets a workspace running: `claude` starts inside it with the browser already open on the model. `--opencode` starts `opencode` instead. `--force` regenerates `AGENTS.md` and `CLAUDE.md`.
 
 **Argument.** A directory argument (existing) becomes the workspace; its model is the first `.js` file there, or a new `model.js` from the template. Any other argument is a model path: its dirname becomes the workspace (which must already exist) and its basename the model, `.js` added if missing and the file created from the template if it does not exist. No argument uses the current directory. A relative path resolves against the current directory. A directory argument that does not exist is an error (`no such directory`), including one written with a trailing slash (`init sub/` when `sub` does not exist).
 
@@ -36,7 +36,7 @@ Claude Code applies allow rules from a project's `.claude/settings.json` only af
 
 `jscad-work <model.js>` runs in the foreground until Ctrl+C or `jscad-work stop`; `jscad-work init` runs the same server in the background. Each start:
 
-1. Starts jscadui's local viewer server on port 7387 (`JSCAD_PORT`), with the compute frame on the next port. It serves the directory's files, and open tabs reload when they change. A port in use exits 1 with `port 7387 is in use: stop the other server or set JSCAD_PORT`, and a missing viewer build exits with `no viewer build for port 7387: run npm run build:siblings in <repo>`; see [Configuration](install.md#configuration).
+1. Starts jscadui's local viewer server on port 7387 (`JSCAD_PORT`), with the compute frame on the next port. It serves the directory's files, and open tabs reload when they change. A port in use exits 1 with `port 7387 or 7388 is in use: stop the other server or set JSCAD_PORT`, and a missing viewer build exits with `no viewer build for port 7387: run npm run build:siblings in <repo>`; see [Configuration](install.md#configuration).
 2. Rewrites `JSCAD.md` with the viewer URL and creates `NOTES.md` if missing.
 3. Writes `.jscad-studio`: `{ workspace, currentModel, serverPort, pid, viewerUrl }`.
 4. Prints the viewer URL, `http://localhost:7387/#/models/<model>`.
@@ -365,8 +365,9 @@ Loads the model once in headless Chromium through a local viewer server and writ
 ```
 
 - Render waits until the viewer has drawn the model. A model that throws in the viewer exits 1 with `model error in viewer: <message>`, and a model that does not finish within `--timeout` exits 1 with `render timeout: ...`.
+- `--timeout` bounds each of two waits: the one for the render port, and the one for the viewer to draw the model.
 - Needs Chromium through Playwright; set `JSCAD_CHROMIUM` to use a system Chromium. It needs no network access, only the viewer build for `JSCAD_RENDER_PORT` (default 7397) from `npm run build:siblings`.
-- `-p` and `--section` load a generated `jscad-render-<pid>-<model>.js` beside the model, which exists only for the length of the render. `-p` values override the viewer's parameter values; the model's parameter definitions are unchanged.
+- `-p` and `--section` load a generated `jscad-render-<pid>-<model>.js` beside the model, which exists only for the length of the render. If the directory is open in a work tab, the tab sees the file appear and disappear, so it reruns the model twice and lists the wrapper while the render runs. `-p` values override the viewer's parameter values; the model's parameter definitions are unchanged.
 - Render uses its own port, so it runs while the work server is up. Two renders at once queue on the port: the second retries until the first finishes or `--timeout` passes, then exits 1 with `port 7397 is in use: another render may be running, or set JSCAD_RENDER_PORT`.
 - `--section` intersects each solid with a box covering the kept side, so cut faces are closed and keep the item's color. A section offset outside the model exits 1 with `model error in viewer: section offset ...`.
 
@@ -462,8 +463,6 @@ Prints the full catalog entry (dimensions, tags, techniques, `runs`, `polygonCou
 ```
 
 `require` that path from a model to reuse the part.
-
-The `live-params` command was removed. `jscad-work live-params ...` exits 1 and says so. Use `render -p JSON`, or change values in the tab's parameter panel.
 
 ## Model languages
 

@@ -21,10 +21,12 @@
 ```bash
 git clone https://github.com/jbroll/jscad-ai-studio
 cd jscad-ai-studio
-npm install && npm link
+npm install
+npm run build:siblings
+npm link
 ```
 
-`npm link` puts `jscad-work` on `PATH` for every shell and agent. The name `jscad` is not used because `@jscad/cli` installs a `jscad` command.
+`npm run build:siblings` builds the viewer the work server and `render` load; without it they fail with `no viewer build for port 7387`. `npm link` puts `jscad-work` on `PATH` for every shell and agent. The name `jscad` is not used because `@jscad/cli` installs a `jscad` command.
 
 ## Claude Code plugin
 
@@ -63,6 +65,6 @@ A port other than the default needs its own build: `build:siblings` builds only 
 
 ## Upgrade
 
-`git pull && npm install`. A link-mode plugin picks up changes in the next session. After pulling `../OpenJSCAD.org`, no reinstall is needed: every repo links its source directly.
+`git pull && npm install`. After pulling `../jscadui`, run `npm run build:siblings` again. A link-mode plugin picks up changes in the next session. After pulling `../OpenJSCAD.org`, no reinstall is needed: every repo links its source directly.
 
 The MCP server was removed. If you registered `mcp/server.js` in Claude Code or OpenCode, delete that entry.

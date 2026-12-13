@@ -14,11 +14,11 @@ $ jscad-work measure examples/motor-fun/bearing.js
 ## Install
 
 ```bash
-git clone https://github.com/jbroll/jscad-ai-studio && cd jscad-ai-studio && npm install && npm link
+git clone https://github.com/jbroll/jscad-ai-studio && cd jscad-ai-studio && npm install && npm run build:siblings && npm link
 claude plugin marketplace add "$PWD" && claude plugin install jscad-ai-studio@jscad-ai-studio
 ```
 
-Requires `../jscad-fluent` and `../jscadui` next to the clone. Details: [docs/install.md](docs/install.md).
+Requires `../jscad-fluent`, `../jscad-anchors` and `../jscadui` next to the clone. `npm run build:siblings` builds the viewer the work server and `render` load, and takes several minutes. Details: [docs/install.md](docs/install.md).
 
 ## Documentation
 
