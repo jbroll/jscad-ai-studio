@@ -21,8 +21,6 @@ The `jscad-work` subcommands, in leverage order.
   which removed `window.jscadStudio` in `9f0716da`. `render -p` works around
   it with a wrapper model; the tab has no equivalent. A hook would also remove
   the wrapper file, which an open work tab sees and reruns on.
-- jscad-anchors `main` still lacks the commits 0.2.1 was released from; they
-  sit on its `local-packages`. Merge that branch into `main`.
 - Dimensioned drawings, second priority. pzfreo/draftwright makes them from
   STEP input and is AGPL.
 
